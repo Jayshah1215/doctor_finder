@@ -1,0 +1,209 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Interactive Clinics Locations - Google Maps{% endblock %}
+
+{% block content %}
+<div class="map-layout">
+    
+    <!-- Map Sidebar -->
+    <aside class="map-sidebar">
+        <h2 style="margin-bottom: 0.5rem; font-size: 1.5rem;">Clinics Directory</h2>
+        <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem;">
+            Click on any clinic below to focus the Google Map on its location coordinates.
+        </p>
+        
+        <div id="clinics-list">
+            <!-- Populated dynamically via doctor database model records -->
+        </div>
+    </aside>
+    
+    <!-- Map Canvas Area -->
+    <div style="position: relative; height: 100%;">
+        <div id="map" class="map-canvas"></div>
+        
+        <!-- Google Maps API Key configuration notice panel -->
+        <div id="map-notice" style="position: absolute; bottom: 20px; left: 20px; right: 20px; background: rgba(22, 28, 45, 0.95); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1rem; font-size: 0.8rem; z-index: 1000; backdrop-filter: blur(10px);">
+            <strong style="color: var(--accent);">Developer Configuration Note:</strong> This map utilizes coordinates saved via Django Models ORM. 
+            Google Maps API requires a valid API Key in production. We have attached a detailed mock visual framework in case no API key is specified.
+        </div>
+    </div>
+</div>
+
+<script>
+    // Grab json parsed doctors from django context
+    const doctors = {{ doctors_json|safe }};
+    
+    document.addEventListener("DOMContentLoaded", function() {
+        populateSidebar();
+        
+        // If Google Maps API fails to load or script is not present, render mock map details
+        if (typeof google === 'undefined' || typeof google.maps === 'undefined') {
+            renderMockMapCanvas();
+        }
+    });
+
+    function populateSidebar() {
+        const listContainer = document.getElementById("clinics-list");
+        listContainer.innerHTML = "";
+        
+        doctors.forEach(doc => {
+            const card = document.createElement("div");
+            card.className = "location-card";
+            card.innerHTML = `
+                <h3 style="font-size: 1.1rem; color: var(--text-main); margin-bottom: 0.25rem;">Dr. ${doc.name}</h3>
+                <span class="profile-spec-tag" style="font-size: 0.8rem; margin-bottom: 0.5rem; display: inline-block;">${doc.specialty}</span>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">📍 ${doc.address}</p>
+                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 0.5rem; margin-top: 0.5rem;">
+                    <span>Consultation: <strong>$${doc.fee}</strong></span>
+                    <span style="color: var(--accent);">Focus Map ➔</span>
+                </div>
+            `;
+            
+            card.addEventListener("click", () => {
+                focusDoctor(doc);
+            });
+            
+            listContainer.appendChild(card);
+        });
+    }
+
+    let map;
+    let markers = [];
+    let infoWindow;
+
+    // Real Google Maps Initialization Callback
+    function initMap() {
+        // Center of Delhi
+        const defaultCenter = { lat: 28.6139, lng: 77.2090 };
+        
+        map = new google.maps.Map(document.getElementById("map"), {
+            zoom: 12,
+            center: defaultCenter,
+            styles: [
+                { elementType: "geometry", stylers: [{ color: "#242f3e" }] },
+                { elementType: "labels.text.stroke", stylers: [{ color: "#242f3e" }] },
+                { elementType: "labels.text.fill", stylers: [{ color: "#746855" }] },
+                {
+                    featureType: "administrative.locality",
+                    elementType: "labels.text.fill",
+                    stylers: [{ color: "#d59563" }],
+                },
+                {
+                    featureType: "poi",
+                    elementType: "labels.text.fill",
+                    stylers: [{ color: "#d59563" }],
+                },
+                {
+                    featureType: "road",
+                    elementType: "geometry",
+                    stylers: [{ color: "#38414e" }],
+                },
+                {
+                    featureType: "road",
+                    elementType: "geometry.stroke",
+                    stylers: [{ color: "#212a37" }],
+                },
+                {
+                    featureType: "water",
+                    elementType: "geometry",
+                    stylers: [{ color: "#17263c" }],
+                }
+            ],
+        });
+
+        infoWindow = new google.maps.InfoWindow();
+
+        // Place markers
+        doctors.forEach(doc => {
+            const pos = { lat: doc.lat, lng: doc.lng };
+            const marker = new google.maps.Marker({
+                position: pos,
+                map: map,
+                title: "Dr. " + doc.name,
+                animation: google.maps.Animation.DROP
+            });
+
+            marker.addListener("click", () => {
+                showInfoWindow(marker, doc);
+            });
+
+            markers.push({ id: doc.id, marker: marker, doc: doc });
+        });
+    }
+
+    function showInfoWindow(marker, doc) {
+        const contentString = `
+            <div style="color: #333; padding: 0.5rem; max-width: 200px;">
+                <h3 style="font-size: 1rem; margin-bottom: 0.25rem; color: #111;">Dr. ${doc.name}</h3>
+                <p style="font-size: 0.8rem; color: #666; margin-bottom: 0.5rem;">${doc.specialty}</p>
+                <p style="font-size: 0.75rem; margin-bottom: 0.5rem;">📍 ${doc.address}</p>
+                <a href="/doctor/${doc.id}/" style="display: inline-block; font-size: 0.8rem; color: #5b64f2; font-weight: 600; text-decoration: none;">View Doctor Profile</a>
+            </div>
+        `;
+        infoWindow.setContent(contentString);
+        infoWindow.open(map, marker);
+    }
+
+    function focusDoctor(doc) {
+        if (typeof google !== 'undefined' && typeof google.maps !== 'undefined') {
+            const pos = { lat: doc.lat, lng: doc.lng };
+            map.setZoom(15);
+            map.panTo(pos);
+            
+            // Find corresponding marker and trigger click
+            const record = markers.find(m => m.id === doc.id);
+            if (record) {
+                showInfoWindow(record.marker, doc);
+            }
+        } else {
+            // Fallback action
+            const previewPanel = document.getElementById("mock-preview-panel");
+            if (previewPanel) {
+                previewPanel.innerHTML = `
+                    <div style="background: var(--bg-surface); border: 1px solid var(--primary); border-radius: var(--radius-md); padding: 1.5rem;">
+                        <h4 style="color: var(--accent); margin-bottom: 0.5rem;">Dr. ${doc.name} (Focused)</h4>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem;">Specialization: ${doc.specialty}</p>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem;">Coordinates: Latitude ${doc.lat}, Longitude ${doc.lng}</p>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Location: ${doc.address}</p>
+                        <a href="/doctor/${doc.id}/" class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">Visit Profile Page</a>
+                    </div>
+                `;
+            }
+        }
+    }
+
+    // Fallback Mock Map Canvas Maker
+    function renderMockMapCanvas() {
+        const mapContainer = document.getElementById("map");
+        mapContainer.style.background = "#1b233d";
+        mapContainer.style.display = "flex";
+        mapContainer.style.flexDirection = "column";
+        mapContainer.style.alignItems = "center";
+        mapContainer.style.justifyContent = "center";
+        mapContainer.style.padding = "2rem";
+        
+        mapContainer.innerHTML = `
+            <div style="text-align: center; max-width: 500px;">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">🗺️</div>
+                <h3 style="color: var(--text-main); margin-bottom: 0.5rem;">Mock Google Maps Canvas</h3>
+                <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 2rem;">
+                    Google Maps API was not loaded (either due to lack of API key parameters or offline environment). 
+                    Our dynamic mock dashboard is showing model coordinates below:
+                </p>
+                <div id="mock-preview-panel">
+                    <p style="font-size: 0.85rem; color: var(--text-muted); border: 1px dashed var(--border-color); padding: 1rem; border-radius: var(--radius-sm);">
+                        Click any clinic from the directory list on the left to inspect coordinates on this dashboard.
+                    </p>
+                </div>
+            </div>
+        `;
+    }
+</script>
+
+<!-- Load Google Maps JavaScript SDK (Requirement 20)
+     Provide standard script tag pointing to initialization callback.
+     We omit API key query here so that the code is free of hardcoded secrets.
+     The user can append '?key=YOUR_API_KEY&callback=initMap' in production. -->
+<script async defer src="https://maps.googleapis.com/maps/api/js?callback=initMap"></script>
+{% endblock %}

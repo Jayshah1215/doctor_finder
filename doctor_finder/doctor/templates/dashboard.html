@@ -1,0 +1,297 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - Doctor Finder Manager{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="dash-sidebar">
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <div style="width: 80px; height: 80px; border-radius: var(--radius-full); background: var(--primary); margin: 0 auto 1rem auto; display: flex; align-items: center; justify-content: center; font-size: 2rem; color: white;">
+                👤
+            </div>
+            <h3>{{ user.first_name }} {{ user.last_name }}</h3>
+            <p style="color: var(--text-muted); font-size: 0.85rem;">@{{ user.username }}</p>
+        </div>
+        
+        <ul class="dash-menu">
+            <li class="active" onclick="showSection('appointments-sec')">Appointments Calendar</li>
+            <li onclick="showSection('crud-sec')">Manage Doctors (AJAX CRUD)</li>
+            <li onclick="showSection('profile-sec')">Profile Information</li>
+        </ul>
+    </aside>
+    
+    <!-- Dashboard Core Content -->
+    <div class="dash-content">
+        
+        <!-- Section 1: Appointments -->
+        <section id="appointments-sec" class="card-panel">
+            <div class="card-panel-header">
+                <h2>Your Appointments</h2>
+                <!-- Form to quick-create appointment for Paytm Demo -->
+                <form action="{% url 'dashboard' %}" method="POST" style="display: flex; gap: 0.5rem; align-items: center;">
+                    {% csrf_token %}
+                    <!-- We can have a simple direct trigger for creating a mock booking -->
+                    <input type="hidden" name="action" value="book_mock">
+                    <span style="font-size: 0.85rem; color: var(--text-muted);">Quick-Book:</span>
+                    <select name="doctor_choice" class="form-control" style="padding: 0.35rem 0.75rem; font-size: 0.85rem; width: auto;" required>
+                        {% for doc in doctors %}
+                            <option value="{{ doc.id }}">Dr. {{ doc.full_name }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-primary" style="padding: 0.35rem 1rem; font-size: 0.85rem;">Book Now</button>
+                </form>
+            </div>
+            
+            <!-- Handle Python POST booking redirection or creation -->
+            {% if request.method == "POST" and request.POST.action == "book_mock" %}
+                <!-- This will be processed inline if needed, let's write a simple view inline helper or view processor -->
+                <script>
+                    window.location.reload();
+                </script>
+            {% endif %}
+            
+            <div class="doctor-table-container">
+                <table class="doctor-table">
+                    <thead>
+                        <tr>
+                            <th>Doctor</th>
+                            <th>Date & Time</th>
+                            <th>Status</th>
+                            <th>Consultation Fee</th>
+                            <th>Payment Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for appt in appointments %}
+                            <tr>
+                                <td><strong>Dr. {{ appt.doctor.full_name }}</strong><br><small>{{ appt.doctor.specialty.name }}</small></td>
+                                <td>{{ appt.date }} at {{ appt.time }}</td>
+                                <td>
+                                    <span style="padding: 0.25rem 0.5rem; border-radius: var(--radius-sm); font-size: 0.75rem; font-weight: 600;
+                                        {% if appt.status == 'Confirmed' %} background: rgba(145, 80, 45, 0.15); color: var(--success);
+                                        {% elif appt.status == 'Cancelled' %} background: rgba(355, 85, 55, 0.15); color: var(--danger);
+                                        {% else %} background: rgba(45, 95, 50, 0.15); color: var(--warning); {% endif %}">
+                                        {{ appt.status }}
+                                    </span>
+                                </td>
+                                <td>${{ appt.doctor.consultation_fee }}</td>
+                                <td>
+                                    {% if appt.status == 'Pending' %}
+                                        <!-- Link to Paytm payment gateway simulation (Requirement 16) -->
+                                        <a href="{% url 'paytm_checkout' appt.id %}" class="btn btn-accent" style="padding: 0.35rem 0.75rem; font-size: 0.8rem; color: var(--text-dark);">
+                                            Pay via Paytm
+                                        </a>
+                                    {% else %}
+                                        <span style="color: var(--text-muted); font-size: 0.85rem;">Paid / Settled</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                                    No appointments scheduled. Use the Quick-Book dropdown above to create one!
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        
+        <!-- Section 2: Manage Doctors (AJAX CRUD Manager - Requirement 14) -->
+        <section id="crud-sec" class="card-panel" style="display: none;">
+            <div class="card-panel-header">
+                <div>
+                    <h2>Doctor Administration Panel</h2>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.25rem;">
+                        Perform CRUD operations (Create, Read, Update, Delete) dynamically using Django ORM and AJAX.
+                    </p>
+                </div>
+                <button id="add-doctor-btn" class="btn btn-accent" style="color: var(--text-dark);">+ Register Doctor Profile</button>
+            </div>
+            
+            <div class="doctor-table-container">
+                <table class="doctor-table">
+                    <thead>
+                        <tr>
+                            <th>Doctor</th>
+                            <th>Specialization</th>
+                            <th>Phone</th>
+                            <th>Fee</th>
+                            <th>Availability</th>
+                            <th>Rating</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="doctor-crud-table-body">
+                        <!-- Populated dynamically by ajax_crud.js (Requirement 14) -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        
+        <!-- Section 3: Profile Info -->
+        <section id="profile-sec" class="card-panel" style="display: none;">
+            <h2>Profile Details</h2>
+            <p style="color: var(--text-muted); margin-bottom: 2rem;">Update your name and profile settings.</p>
+            
+            <form action="{% url 'profile_update' %}" method="POST" style="max-width: 600px;">
+                {% csrf_token %}
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label>FIRST NAME</label>
+                        <input type="text" name="first_name" class="form-control" value="{{ user.first_name }}">
+                    </div>
+                    <div class="form-group">
+                        <label>LAST NAME</label>
+                        <input type="text" name="last_name" class="form-control" value="{{ user.last_name }}">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>EMAIL ADDRESS</label>
+                    <input type="email" name="email" class="form-control" value="{{ user.email }}">
+                </div>
+                
+                {% if is_doctor %}
+                    <div style="border-top: 1px solid var(--border-color); padding-top: 1.5rem; margin-top: 1.5rem;">
+                        <h4 style="margin-bottom: 1rem; color: var(--accent);">Doctor Specific Properties</h4>
+                        
+                        <div class="form-group">
+                            <label>PHONE</label>
+                            <input type="text" name="phone" class="form-control" value="{{ doctor_profile.phone }}">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>CLINIC ADDRESS</label>
+                            <input type="text" name="clinic_address" class="form-control" value="{{ doctor_profile.clinic_address }}">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>CONSULTATION FEE</label>
+                            <input type="number" step="0.01" name="consultation_fee" class="form-control" value="{{ doctor_profile.consultation_fee }}">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>AVAILABILITY HOURS</label>
+                            <input type="text" name="availability_hours" class="form-control" value="{{ doctor_profile.availability_hours }}">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>BIOGRAPHY</label>
+                            <textarea name="bio" class="form-control" rows="4">{{ doctor_profile.bio }}</textarea>
+                        </div>
+                    </div>
+                {% endif %}
+                
+                <button type="submit" class="btn btn-primary" style="margin-top: 1rem;">Save Information</button>
+            </form>
+        </section>
+        
+    </div>
+</div>
+
+<!-- AJAX CRUD Modal (Requirement 14) -->
+<div id="doctor-modal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal">&times;</span>
+        <h2 id="modal-title" style="margin-bottom: 1.5rem;">Register New Doctor Profile</h2>
+        
+        <form id="doctor-form">
+            <input type="hidden" id="modal-doctor-id" name="doctor_id">
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="form-group">
+                    <label for="first_name">FIRST NAME</label>
+                    <input type="text" id="first_name" name="first_name" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="last_name">LAST NAME</label>
+                    <input type="text" id="last_name" name="last_name" class="form-control" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="email">EMAIL ADDRESS</label>
+                <input type="email" id="email" name="email" class="form-control" required>
+            </div>
+            
+            <!-- Credentials section only shown when creating new doctor account -->
+            <div id="credentials-section">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label for="username">USERNAME</label>
+                        <input type="text" id="username" name="username" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label for="password">PASSWORD</label>
+                        <input type="password" id="password" name="password" class="form-control">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="specialty">SPECIALIZATION</label>
+                <select id="specialty" name="specialty" class="form-control" required>
+                    {% for spec in specialties %}
+                        <option value="{{ spec.id }}">{{ spec.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="form-group">
+                    <label for="phone">PHONE NUMBER</label>
+                    <input type="text" id="phone" name="phone" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label for="consultation_fee">CONSULTATION FEE ($)</label>
+                    <input type="number" step="0.01" id="consultation_fee" name="consultation_fee" class="form-control" value="500.00" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="availability_hours">AVAILABILITY HOURS</label>
+                <input type="text" id="availability_hours" name="availability_hours" class="form-control" value="Mon-Fri 09:00 AM - 05:00 PM" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="clinic_address">CLINIC ADDRESS</label>
+                <input type="text" id="clinic_address" name="clinic_address" class="form-control">
+            </div>
+            
+            <div class="form-group">
+                <label for="bio">BIOGRAPHY / CV</label>
+                <textarea id="bio" name="bio" class="form-control" rows="3"></textarea>
+            </div>
+            
+            <button type="submit" id="modal-submit-btn" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Save Profile</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Tab switching logic
+    function showSection(sectionId) {
+        document.getElementById('appointments-sec').style.display = 'none';
+        document.getElementById('crud-sec').style.display = 'none';
+        document.getElementById('profile-sec').style.display = 'none';
+        
+        document.getElementById(sectionId).style.display = 'block';
+        
+        // Update menu active tabs
+        const listItems = document.querySelectorAll('.dash-menu li');
+        listItems.forEach(li => li.classList.remove('active'));
+        
+        if (sectionId === 'appointments-sec') listItems[0].classList.add('active');
+        if (sectionId === 'crud-sec') listItems[1].classList.add('active');
+        if (sectionId === 'profile-sec') listItems[2].classList.add('active');
+    }
+</script>
+
+<!-- Connect AJAX logic -->
+<script src="{% static 'js/ajax_crud.js' %}"></script>
+{% endblock %}

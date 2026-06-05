@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Social Authentication Setup - Google & Facebook{% endblock %}
+
+{% block content %}
+<div style="max-width: 1000px; margin: 3rem auto; padding: 0 1.5rem;">
+    <h1 style="margin-bottom: 1rem; font-size: 2.8rem; text-align: center;">Social Authentication (OAuth 2.0)</h1>
+    <p style="color: var(--text-muted); text-align: center; max-width: 700px; margin: 0 auto 3rem auto;">
+        To implement Google and Facebook social login in Django, the industry-standard package is 
+        <code>django-allauth</code>. Below is the integration setup guide, followed by an interactive mock login demo.
+    </p>
+
+    <div style="display: grid; grid-template-columns: 3fr 2fr; gap: 2rem;">
+        
+        <!-- Documentation Left -->
+        <div>
+            <div class="card-panel" style="margin-bottom: 2rem;">
+                <h3 style="color: var(--accent); margin-bottom: 1rem;">1. Installation & Settings.py Config</h3>
+                <p style="margin-bottom: 1rem;">Install the required packages in your virtual environment:</p>
+                <pre style="background: rgba(0,0,0,0.3); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-size: 0.85rem; margin-bottom: 1.5rem; overflow-x: auto; color: #5bc8b2;">
+pip install django-allauth</pre>
+                
+                <p style="margin-bottom: 1rem;">Update your <code>settings.py</code> to include allauth apps and backends:</p>
+                <pre style="background: rgba(0,0,0,0.3); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-size: 0.85rem; overflow-x: auto; color: #a9b7c6; max-height: 300px;">
+# settings.py
+INSTALLED_APPS = [
+    ...
+    'django.contrib.sites',
+    
+    # Allauth apps
+    'allauth',
+    'allauth.account',
+    'allauth.socialaccount',
+    
+    # Social providers
+    'allauth.socialaccount.providers.google',
+    'allauth.socialaccount.providers.facebook',
+]
+
+SITE_ID = 1
+
+AUTHENTICATION_BACKENDS = [
+    'django.contrib.auth.backends.ModelBackend',
+    'allauth.account.auth_backends.AuthenticationBackend',
+]
+
+SOCIALACCOUNT_PROVIDERS = {
+    'google': {
+        'APP': {
+            'client_id': 'YOUR_GOOGLE_CLIENT_ID',
+            'secret': 'YOUR_GOOGLE_CLIENT_SECRET',
+            'key': ''
+        }
+    },
+    'facebook': {
+        'APP': {
+            'client_id': 'YOUR_FB_CLIENT_ID',
+            'secret': 'YOUR_FB_CLIENT_SECRET',
+            'key': ''
+        }
+    }
+}
+</pre>
+            </div>
+            
+            <div class="card-panel">
+                <h3 style="color: var(--accent); margin-bottom: 1rem;">2. URL Configurations</h3>
+                <p style="margin-bottom: 1rem;">Include allauth paths in your main project URL config file:</p>
+                <pre style="background: rgba(0,0,0,0.3); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-size: 0.85rem; color: #a9b7c6;">
+# urls.py
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('accounts/', include('allauth.urls')), # Includes Google/Facebook paths
+    path('', include('doctor.urls')),
+]</pre>
+            </div>
+        </div>
+        
+        <!-- Interactive Demo Right -->
+        <div>
+            <div class="card-panel" style="position: sticky; top: 100px;">
+                <h3 style="margin-bottom: 1rem; text-align: center;">Interactive Login Demo</h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 2rem; text-align: center;">
+                    Test the Google/Facebook redirect and profile creation workflow inside the mock playground.
+                </p>
+                
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    <!-- Google Button -->
+                    <button onclick="triggerSocialMock('Google')" class="btn" style="background: white; color: var(--text-dark); display: flex; align-items: center; justify-content: center; border: 1px solid #ccc; width: 100%;">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google Logo" style="width: 18px; margin-right: 0.5rem;">
+                        Continue with Google
+                    </button>
+                    
+                    <!-- Facebook Button -->
+                    <button onclick="triggerSocialMock('Facebook')" class="btn" style="background: #1877F2; color: white; display: flex; align-items: center; justify-content: center; width: 100%;">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/b/b8/2021_Facebook_icon.svg" alt="Facebook Logo" style="width: 18px; margin-right: 0.5rem; filter: brightness(0) invert(1);">
+                        Continue with Facebook
+                    </button>
+                </div>
+                
+                <div id="oauth-loading" style="display: none; margin-top: 2rem; text-align: center;">
+                    <div class="payment-loader" style="width: 30px; height: 30px;"></div>
+                    <p id="oauth-loading-text" style="font-size: 0.85rem; color: var(--accent); margin-top: 0.5rem;"></p>
+                </div>
+                
+                <div id="oauth-success-info" style="display: none; margin-top: 2rem; background: rgba(145, 80, 45, 0.15); border: 1px solid var(--success); padding: 1.25rem; border-radius: var(--radius-md); font-size: 0.85rem;">
+                    <h4 style="color: var(--success); margin-bottom: 0.5rem;">Authentication Mock Success!</h4>
+                    <p style="color: var(--text-muted); margin-bottom: 0.75rem;">
+                        Django received client token. Account mapped to User database.
+                    </p>
+                    <div style="background: var(--bg-surface); padding: 0.75rem; border-radius: var(--radius-sm);">
+                        <strong>Name:</strong> <span id="mock-user-name"></span><br>
+                        <strong>Email:</strong> <span id="mock-user-email"></span><br>
+                        <strong>Provider:</strong> <span id="mock-user-provider"></span>
+                    </div>
+                    
+                    <form action="{% url 'register' %}" method="POST" style="margin-top: 1rem;">
+                        {% csrf_token %}
+                        <input type="hidden" id="post-username" name="username">
+                        <input type="hidden" id="post-email" name="email">
+                        <input type="hidden" id="post-firstname" name="first_name">
+                        <input type="hidden" id="post-lastname" name="last_name">
+                        <input type="hidden" name="phone" value="9999999999">
+                        <input type="hidden" name="password" value="oauth_secured_pass123">
+                        <input type="hidden" name="confirm_password" value="oauth_secured_pass123">
+                        
+                        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.5rem;">Log In Account Now</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+</div>
+
+<script>
+    function triggerSocialMock(provider) {
+        const loading = document.getElementById("oauth-loading");
+        const loadingText = document.getElementById("oauth-loading-text");
+        const successInfo = document.getElementById("oauth-success-info");
+        
+        successInfo.style.display = "none";
+        loading.style.display = "block";
+        loadingText.textContent = "Connecting to " + provider + " Secure OAuth Endpoint...";
+        
+        setTimeout(() => {
+            loadingText.textContent = "Retrieving public permissions and tokens...";
+            setTimeout(() => {
+                loading.style.display = "none";
+                successInfo.style.display = "block";
+                
+                const randomId = Math.floor(Math.random() * 1000);
+                const firstName = provider === "Google" ? "Alex" : "Sarah";
+                const lastName = provider === "Google" ? "Carter" : "Jenkins";
+                const username = (firstName + lastName + randomId).toLowerCase();
+                const email = username + "@gmail.com";
+                
+                document.getElementById("mock-user-name").textContent = firstName + " " + lastName;
+                document.getElementById("mock-user-email").textContent = email;
+                document.getElementById("mock-user-provider").textContent = provider + " OAuth 2.0";
+                
+                // Set form hidden fields
+                document.getElementById("post-username").value = username;
+                document.getElementById("post-email").value = email;
+                document.getElementById("post-firstname").value = firstName;
+                document.getElementById("post-lastname").value = lastName;
+                
+            }, 1000);
+        }, 1200);
+    }
+</script>
+{% endblock %}

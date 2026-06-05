@@ -1,0 +1,23 @@
+# Virtual Environment
+doctor_env/
+env/
+venv/
+ENV/
+
+# Python caching
+**/__pycache__/
+*.py[cod]
+*$py.class
+
+# Databases
+**/db.sqlite3
+*.db
+
+# Environment Secrets
+.env
+local_settings.py
+
+# Media and uploads
+media/
+doctor/static/media/
+staticfiles/

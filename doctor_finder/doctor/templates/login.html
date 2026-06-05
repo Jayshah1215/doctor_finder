@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Log In - Doctor Finder{% endblock %}
+
+{% block content %}
+<div class="form-wrapper">
+    <div class="form-container">
+        <div class="form-header">
+            <h2>User Login</h2>
+            <p>Welcome back! Enter credentials to access your dashboard</p>
+        </div>
+        
+        {% if error %}
+            <div style="background: rgba(355, 85, 55, 0.15); border: 1px solid var(--danger); color: var(--danger); padding: 1rem; border-radius: var(--radius-md); text-align: center; margin-bottom: 2rem;">
+                ⚠ {{ error }}
+            </div>
+        {% endif %}
+        
+        <form method="POST" action="{% url 'login' %}">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label for="username">USERNAME</label>
+                <input type="text" id="username" name="username" class="form-control" placeholder="Enter username" required>
+            </div>
+            
+            <div class="form-group">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                    <label for="password" style="margin: 0;">PASSWORD</label>
+                    <a href="{% url 'password_reset_mock' %}" style="font-size: 0.8rem; color: var(--accent);">Forgot?</a>
+                </div>
+                <input type="password" id="password" name="password" class="form-control" placeholder="Enter password" required>
+            </div>
+            
+            <button type="submit" class="btn btn-accent" style="width: 100%; margin-top: 1rem; color: var(--text-dark);">Log In</button>
+        </form>
+        
+        <div class="form-footer" style="display: flex; flex-direction: column; gap: 0.75rem;">
+            <div>Don't have an account? <a href="{% url 'register' %}">Sign Up</a></div>
+            <div style="margin-top: 1rem; padding: 1rem; background: rgba(255,255,255,0.03); border: 1px dashed var(--border-color); border-radius: var(--radius-sm); font-size: 0.8rem;">
+                <strong>Demo Accounts:</strong><br>
+                Staff Admin: <code>admin</code> / <code>admin123</code><br>
+                Doctor Login: Register/create doctor profiles in the dashboard!
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Welcome to Doctor Finder - Premium Doctor Finder{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero">
+    <div class="hero-left">
+        <div class="hero-tag">Direct Doctor Scheduling</div>
+        <!-- Requirement 1: Displays "Welcome to Doctor Finder" on the home page -->
+        <h1>Welcome to <br><span>Doctor Finder</span></h1>
+        <p>
+            Connect with top-rated medical practitioners, schedule immediate appointments, 
+            and manage consultations seamlessly from our dashboard. Filter by availability 
+            and specialties without hassle.
+        </p>
+        
+        <div class="hero-actions">
+            <a href="{% url 'locations' %}" class="btn btn-accent">Interactive Maps Location</a>
+            <a href="{% url 'register' %}" class="btn btn-outline">Join as Patient</a>
+        </div>
+        
+        <div class="hero-stats">
+            <div class="stat-item">
+                <h3>500+</h3>
+                <p>Doctors Enrolled</p>
+            </div>
+            <div class="stat-item">
+                <h3>10k+</h3>
+                <p>Appointments Booked</p>
+            </div>
+            <div class="stat-item">
+                <h3>4.9★</h3>
+                <p>Patient Satisfaction</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="hero-visual">
+        <div class="main-graphic" style="padding: 2.5rem; text-align: center;">
+            <h3 style="margin-bottom: 1.5rem; color: var(--accent);">Search Specialists</h3>
+            
+            <div style="background: var(--bg-surface); padding: 1.5rem; border-radius: var(--radius-md); border: 1px solid var(--border-color); text-align: left;">
+                <label style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600; display: block; margin-bottom: 0.5rem;">SPECIALIZATION</label>
+                <select class="form-control" style="margin-bottom: 1.5rem;">
+                    <option>Select Specialization...</option>
+                    {% for spec in specialties %}
+                        <option>{{ spec.name }}</option>
+                    {% endfor %}
+                </select>
+                
+                <label style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600; display: block; margin-bottom: 0.5rem;">LOCATION</label>
+                <input type="text" class="form-control" placeholder="Enter City or Zip code..." style="margin-bottom: 1.5rem;">
+                
+                <a href="{% url 'locations' %}" class="btn btn-primary" style="width: 100%;">Find Doctors Nearby</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Active Doctors Grid -->
+<section style="padding: 0 5% 5rem 5%;">
+    <div style="text-align: center; margin-bottom: 3rem;">
+        <h2 style="font-size: 2.5rem; margin-bottom: 0.5rem;">Our Featured Specialists</h2>
+        <p style="color: var(--text-muted);">Highly qualified professionals ready to care for your health</p>
+    </div>
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 2rem; max-width: 1200px; margin: 0 auto;">
+        {% for doc in doctors %}
+            <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 2rem; position: relative; transition: var(--transition-bounce); display: flex; flex-direction: column; justify-content: space-between;" 
+                 onmouseover="this.style.transform='translateY(-5px)'; this.style.borderColor='var(--primary)';" 
+                 onmouseout="this.style.transform='none'; this.style.borderColor='var(--border-color)';">
+                
+                <div>
+                    <div style="display: flex; gap: 1rem; align-items: center; margin-bottom: 1.5rem;">
+                        {% if doc.profile_picture %}
+                            <img src="{{ doc.profile_picture.url }}" alt="Doctor Profile" style="width: 64px; height: 64px; border-radius: var(--radius-full); object-fit: cover;">
+                        {% else %}
+                            <div style="width: 64px; height: 64px; border-radius: var(--radius-full); background: linear-gradient(135deg, var(--primary), var(--accent)); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: white;">
+                                👨‍⚕️
+                            </div>
+                        {% endif %}
+                        <div>
+                            <h3 style="font-size: 1.15rem; margin: 0;">Dr. {{ doc.full_name }}</h3>
+                            <span class="profile-spec-tag" style="font-size: 0.85rem;">{{ doc.specialty.name }}</span>
+                        </div>
+                    </div>
+                    
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">
+                        {{ doc.bio }}
+                    </p>
+                </div>
+                
+                <div>
+                    <div style="border-top: 1px solid var(--border-color); padding-top: 1rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; font-size: 0.85rem;">
+                        <div>
+                            <span style="color: var(--text-muted);">Fee:</span>
+                            <strong style="color: var(--accent); font-size: 1rem;">${{ doc.consultation_fee }}</strong>
+                        </div>
+                        <div>
+                            <span style="color: var(--text-muted);">Rating:</span>
+                            <strong style="color: var(--warning); font-size: 1rem;">★ {{ doc.rating }}</strong>
+                        </div>
+                    </div>
+                    
+                    <a href="{% url 'doctor_profile' doc.id %}" class="btn btn-outline" style="width: 100%;">View Profile</a>
+                </div>
+                
+            </div>
+        {% empty %}
+            <div style="grid-column: 1/-1; text-align: center; padding: 3rem; background: var(--bg-card); border-radius: var(--radius-md); border: 1px dashed var(--border-color);">
+                <p style="color: var(--text-muted);">No doctors available. Register as a doctor via admin panel or credentials signup!</p>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

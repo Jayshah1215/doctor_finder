@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dr. {{ doctor.full_name }} - Profile{% endblock %}
+
+{% block content %}
+<div class="profile-wrapper">
+    <div class="profile-card">
+        
+        <!-- Profile Left Column -->
+        <div class="profile-left">
+            <div class="profile-avatar-container">
+                {% if doctor.profile_picture %}
+                    <img src="{{ doctor.profile_picture.url }}" alt="Doctor Profile" class="profile-avatar">
+                {% else %}
+                    <div class="profile-avatar" style="display: flex; align-items: center; justify-content: center; font-size: 5rem; color: white;">
+                        👨‍⚕️
+                    </div>
+                {% endif %}
+            </div>
+            
+            <h2>Dr. {{ doctor.full_name }}</h2>
+            <div class="profile-spec-tag">{{ doctor.specialty.name }}</div>
+            
+            <div class="profile-rating">
+                ★ {{ doctor.rating }} <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: normal;">(Patient Choice)</span>
+            </div>
+            
+            <div class="profile-details-grid">
+                <div class="detail-row">
+                    <span>Consultation Fee</span>
+                    <span style="color: var(--accent);">${{ doctor.consultation_fee }}</span>
+                </div>
+                <div class="detail-row">
+                    <span>Availability</span>
+                    <span>{{ doctor.availability_hours }}</span>
+                </div>
+                <div class="detail-row">
+                    <span>Contact</span>
+                    <span>{{ doctor.phone|default:"N/A" }}</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Profile Right Column -->
+        <div class="profile-right">
+            <div>
+                <div class="profile-section">
+                    <h3>About Dr. {{ doctor.user.last_name }}</h3>
+                    <p>{{ doctor.bio|default:"No bio available for this practitioner." }}</p>
+                </div>
+                
+                <div class="profile-section">
+                    <h3>Clinic Location & Map Reference</h3>
+                    <p><strong>Address:</strong> {{ doctor.clinic_address|default:"Not specified" }}</p>
+                    
+                    <!-- Fallback Google Maps iframe integration (Requirement 20) -->
+                    <div class="map-container-mini">
+                        <iframe 
+                            width="100%" 
+                            height="100%" 
+                            frameborder="0" 
+                            style="border:0;" 
+                            src="https://maps.google.com/maps?q={{ doctor.latitude }},{{ doctor.longitude }}&hl=es;z=14&output=embed" 
+                            allowfullscreen>
+                        </iframe>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Booking Actions Card -->
+            <div style="background: rgba(0,0,0,0.15); border: 1px dashed var(--border-color); padding: 1.5rem; border-radius: var(--radius-md); margin-top: 2rem;">
+                <h4 style="margin-bottom: 0.5rem; color: var(--text-main);">Schedule a Consultation</h4>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
+                    Confirm appointments immediately by paying your consultation fee online securely via Paytm gateway integrations.
+                </p>
+                
+                {% if user.is_authenticated %}
+                    <!-- In a real system, clicking would create an appointment, then direct to checkout. 
+                         Here, we bypass model generation using a smart mock flow or trigger direct page loading -->
+                    <div style="display: flex; gap: 1rem;">
+                        <form action="{% url 'dashboard' %}" method="GET" style="width: 100%;">
+                            <button class="btn btn-primary" style="width: 100%;">Book & Pay via Dashboard</button>
+                        </form>
+                    </div>
+                {% else %}
+                    <a href="{% url 'login' %}" class="btn btn-outline" style="width: 100%;">Login to Book Consultation</a>
+                {% endif %}
+            </div>
+            
+        </div>
+        
+    </div>
+</div>
+{% endblock %}

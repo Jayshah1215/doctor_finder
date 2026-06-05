@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Payment Status - Doctor Finder{% endblock %}
+
+{% block content %}
+<div class="payment-box">
+    {% if success %}
+        <div class="success-badge">✔</div>
+        <h2 style="color: var(--success); margin-bottom: 1rem;">Payment Successful!</h2>
+        <p style="color: var(--text-muted); margin-bottom: 2rem;">
+            Your consultation appointment has been scheduled and confirmed. A notification email has been sent.
+        </p>
+        
+        <div style="background: rgba(0,0,0,0.15); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.5rem; text-align: left; margin-bottom: 2.5rem; font-size: 0.9rem;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <span style="color: var(--text-muted);">Order Transaction ID</span>
+                <strong>{{ order_id }}</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <span style="color: var(--text-muted);">Paytm Reference ID</span>
+                <strong>{{ payment.paytm_txn_id }}</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <span style="color: var(--text-muted);">Amount Settled</span>
+                <strong style="color: var(--accent);">${{ payment.amount }}</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+                <span style="color: var(--text-muted);">Status</span>
+                <strong style="color: var(--success);">SUCCESS</strong>
+            </div>
+        </div>
+    {% else %}
+        <div class="failed-badge">✘</div>
+        <h2 style="color: var(--danger); margin-bottom: 1rem;">Payment Failed</h2>
+        <p style="color: var(--text-muted); margin-bottom: 2rem;">
+            We encountered an issue while processing your payment. Reason: {{ message }}
+        </p>
+    {% endif %}
+    
+    <div style="display: flex; gap: 1rem; justify-content: center;">
+        <a href="{% url 'dashboard' %}" class="btn btn-primary">Go to Dashboard</a>
+        <a href="{% url 'home' %}" class="btn btn-outline">Back to Home</a>
+    </div>
+</div>
+{% endblock %}

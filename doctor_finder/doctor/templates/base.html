@@ -1,0 +1,53 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Doctor Finder - Modern Medical Care{% endblock %}</title>
+    
+    <!-- Custom CSS Styling (Requirement 2) -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    
+    <!-- Include inline styling or page overrides if any -->
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+    <!-- Glassmorphic Navbar -->
+    <nav class="navbar">
+        <a href="{% url 'home' %}" class="logo-container">
+            <div class="logo-icon">✙</div>
+            <div class="logo-text">DoctorFinder</div>
+        </a>
+        
+        <ul class="nav-links">
+            <li><a href="{% url 'home' %}">Home</a></li>
+            <li><a href="{% url 'locations' %}">Clinics Map</a></li>
+            <li><a href="{% url 'social_auth_info' %}">OAuth Guide</a></li>
+            <li><a href="{% url 'contact' %}">Contact</a></li>
+            {% if user.is_authenticated %}
+                <li><a href="{% url 'dashboard' %}" class="btn btn-outline" style="padding: 0.5rem 1.25rem;">Dashboard</a></li>
+                <li><a href="{% url 'logout' %}" style="color: var(--danger);">Logout</a></li>
+            {% else %}
+                <li><a href="{% url 'login' %}">Login</a></li>
+                <li><a href="{% url 'register' %}" class="btn btn-primary" style="padding: 0.5rem 1.25rem;">Sign Up</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer style="background: var(--bg-surface); border-top: 1px solid var(--border-color); padding: 3rem 5%; text-align: center; margin-top: 5rem; font-size: 0.9rem; color: var(--text-muted);">
+        <p>&copy; 2026 Doctor Finder Inc. Built with Django, Vanilla CSS, and JavaScript. All rights reserved.</p>
+        <p style="margin-top: 0.5rem; font-size: 0.8rem; opacity: 0.7;">
+            Designed for patients, healthcare workers, and clinic administrations.
+        </p>
+    </footer>
+
+</body>
+</html>

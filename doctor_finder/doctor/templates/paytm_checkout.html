@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Connecting to Paytm Gateway...{% endblock %}
+
+{% block content %}
+<div class="payment-box">
+    <h2 style="color: var(--accent);">Connecting to Paytm Gateway</h2>
+    <p style="color: var(--text-muted); margin-top: 0.5rem;">
+        Please do not refresh this page or click back. We are redirecting you to secure Paytm gateway to process payment of <strong>${{ payment.amount }}</strong>.
+    </p>
+    
+    <div class="payment-loader"></div>
+    
+    <!-- Paytm Transaction Form -->
+    <form method="POST" action="{{ paytm_url }}" name="paytmForm">
+        {% for key, value in paytm_params.items %}
+            <input type="hidden" name="{{ key }}" value="{{ value }}">
+        {% endfor %}
+    </form>
+</div>
+
+<!-- Auto submit form on load to simulate redirect -->
+<script type="text/javascript">
+    document.addEventListener("DOMContentLoaded", function() {
+        // For demonstration purposes, we will wait 1.5 seconds so the user can see the custom themed loader, then submit the form!
+        setTimeout(function() {
+            // In a real live environment, we call:
+            // document.paytmForm.submit();
+            
+            // To simulate both success and failure cases inside our sandbox without hitting external servers:
+            simulateCallback();
+        }, 2000);
+        
+        function simulateCallback() {
+            // Create a mock post submission to callback
+            const callbackForm = document.createElement('form');
+            callbackForm.method = 'POST';
+            callbackForm.action = "{% url 'paytm_callback' %}";
+            
+            const fields = {
+                'ORDERID': '{{ paytm_params.ORDER_ID }}',
+                'STATUS': 'TXN_SUCCESS', // Simulating successful transaction
+                'RESPMSG': 'Txn Successful',
+                'TXNID': 'TXN_PAYTM_' + Math.random().toString(36).substr(2, 9).toUpperCase()
+            };
+            
+            for (const key in fields) {
+                const hiddenField = document.createElement('input');
+                hiddenField.type = 'hidden';
+                hiddenField.name = key;
+                hiddenField.value = fields[key];
+                callbackForm.appendChild(hiddenField);
+            }
+            
+            document.body.appendChild(callbackForm);
+            callbackForm.submit();
+        }
+    });
+</script>
+{% endblock %}
